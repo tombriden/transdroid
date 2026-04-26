@@ -211,6 +211,16 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textIsSelectable="false" />
+
+        <TextView
+            android:id="@+id/error_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/status_text"
+            android:layout_marginTop="4dp"
+            android:textColor="?attr/text_bright"
+            android:textIsSelectable="false"
+            android:visibility="gone" />
     </org.transdroid.core.gui.lists.TorrentStatusLayout>
 
 </RelativeLayout>

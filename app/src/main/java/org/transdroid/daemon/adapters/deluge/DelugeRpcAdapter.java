@@ -476,12 +476,14 @@ public class DelugeRpcAdapter implements IDaemonAdapter, RemoteRssSupplier {
 
             final String message = (String) torrentMap.get(RPC_MESSAGE);
             final String trackerStatus = (String) torrentMap.get(RPC_TRACKER_STATUS);
-            final String error;
-            if (trackerStatus.indexOf("Error") > 0) {
-                error = message + (message.length() > 0 ? "\n" : "") + trackerStatus;
-            } else {
-                error = message;
+            // Deluge reports "OK" (or nothing) as the message for a healthy torrent;
+            // only a different message, or a tracker error, is an actual error to surface.
+            String normalisedError =
+                    (message == null || message.isEmpty() || message.equals("OK")) ? null : message;
+            if (trackerStatus != null && trackerStatus.indexOf("Error") > 0) {
+                normalisedError = (normalisedError == null ? "" : normalisedError + "\n") + trackerStatus;
             }
+            final String error = normalisedError;
 
             torrents.add(new Torrent(id++, (String) torrentMap.get(RPC_HASH), (String) torrentMap.get(RPC_NAME), DelugeCommon.convertDelugeState(
                     (String) torrentMap.get(RPC_STATUS)), torrentMap.get(RPC_SAVEPATH) + settings.getOS().getPathSeperator(), ((Number) torrentMap

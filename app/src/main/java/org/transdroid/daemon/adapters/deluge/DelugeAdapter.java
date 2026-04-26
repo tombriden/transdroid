@@ -618,9 +618,12 @@ public class DelugeAdapter implements IDaemonAdapter {
                 JSONObject tor = objects.getJSONObject(names.getString(j));
                 // Add the parsed torrent to the list
                 TorrentStatus status = DelugeCommon.convertDelugeState(tor.getString(RPC_STATUS));
-                String error = tor.getString(RPC_MESSAGE);
+                // Deluge reports "OK" (or nothing) as the message for a healthy torrent;
+                // only a different message, or a tracker error, is an actual error to surface.
+                String message = tor.getString(RPC_MESSAGE);
+                String error = (message.isEmpty() || message.equals("OK")) ? null : message;
                 if (tor.getString(RPC_TRACKER_STATUS).indexOf("Error") > 0) {
-                    error += (error.length() > 0 ? "\n" : "") + tor.getString(RPC_TRACKER_STATUS);
+                    error = (error == null ? "" : error + "\n") + tor.getString(RPC_TRACKER_STATUS);
                     //status = TorrentStatus.Error; // Don't report this as blocking error
                 }
                 // @formatter:off

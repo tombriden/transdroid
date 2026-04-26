@@ -44,6 +44,7 @@ public class TorrentStatusLayout extends RelativeLayout {
     private final Paint errorPaint = new Paint();
     private final RectF fullRect = new RectF();
     private TorrentStatus status = null;
+    private boolean hasTrackerError = false;
 
     public TorrentStatusLayout(Context context) {
         super(context);
@@ -66,6 +67,16 @@ public class TorrentStatusLayout extends RelativeLayout {
     }
 
     /**
+     * Registers whether the represented torrent is in an error state with the tracker.
+     *
+     * @param hasTrackerError True if the torrent's tracker is in an error state
+     */
+    public void setHasTrackerError(boolean hasTrackerError) {
+        this.hasTrackerError = hasTrackerError;
+        this.invalidate();
+    }
+
+    /**
      * Registers the status of the represented torrent and invalidates the view so the status colour will be updated
      * accordingly.
      *
@@ -83,6 +94,11 @@ public class TorrentStatusLayout extends RelativeLayout {
         fullRect.set(0, 0, WIDTH, getHeight());
 
         if (status == null) {
+            return;
+        }
+
+        if (hasTrackerError) {
+            canvas.drawRect(fullRect, errorPaint);
             return;
         }
 

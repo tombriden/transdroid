@@ -180,22 +180,26 @@ class WidgetViewsFactory implements RemoteViewsService.RemoteViewsFactory {
         rv.setTextViewText(R.id.progress_text, local.getProgressSizeText(context.getResources(), false));
         rv.setTextViewText(R.id.ratio_text, local.getProgressEtaRatioText(context.getResources()));
         int statusColour;
-        switch (torrent.getStatusCode()) {
-            case Downloading:
-                statusColour = R.color.torrent_downloading;
-                break;
-            case Paused:
-                statusColour = R.color.torrent_paused;
-                break;
-            case Seeding:
-                statusColour = R.color.torrent_seeding;
-                break;
-            case Error:
-                statusColour = R.color.torrent_error;
-                break;
-            default: // Checking, Waiting, Queued, Unknown
-                statusColour = R.color.torrent_other;
-                break;
+        if (torrent.getError() != null) {
+            statusColour = R.color.torrent_error;
+        } else {
+            switch (torrent.getStatusCode()) {
+                case Downloading:
+                    statusColour = R.color.torrent_downloading;
+                    break;
+                case Paused:
+                    statusColour = R.color.torrent_paused;
+                    break;
+                case Seeding:
+                    statusColour = R.color.torrent_seeding;
+                    break;
+                case Error:
+                    statusColour = R.color.torrent_error;
+                    break;
+                default: // Checking, Waiting, Queued, Unknown
+                    statusColour = R.color.torrent_other;
+                    break;
+            }
         }
         rv.setInt(R.id.status_view, "setBackgroundColor", context.getResources().getColor(statusColour));
         Intent startIntent = new Intent();

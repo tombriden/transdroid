@@ -103,7 +103,6 @@ public class TransmissionAdapter implements IDaemonAdapter {
     private static final String RPC_DATEADDED = "addedDate";
     private static final String RPC_DATEDONE = "doneDate";
     private static final String RPC_AVAILABLE = "desiredAvailable";
-    private static final String RPC_COMMENT = "comment";
 
     private static final String RPC_FILE_NAME = "name";
     private static final String RPC_FILE_LENGTH = "length";
@@ -141,7 +140,7 @@ public class TransmissionAdapter implements IDaemonAdapter {
                             new String[]{RPC_ID, RPC_NAME, RPC_ERROR, RPC_ERRORSTRING, RPC_STATUS, RPC_DOWNLOADDIR,
                                     RPC_RATEDOWNLOAD, RPC_RATEUPLOAD, RPC_PEERSGETTING, RPC_PEERSSENDING,
                                     RPC_PEERSCONNECTED, RPC_ETA, RPC_DOWNLOADSIZE1, RPC_DOWNLOADSIZE2, RPC_UPLOADEDEVER,
-                                    RPC_TOTALSIZE, RPC_DATEADDED, RPC_DATEDONE, RPC_AVAILABLE, RPC_COMMENT};
+                                    RPC_TOTALSIZE, RPC_DATEADDED, RPC_DATEDONE, RPC_AVAILABLE};
                     for (String field : fieldsArray) {
                         fields.put(field);
                     }
@@ -511,12 +510,12 @@ public class TransmissionAdapter implements IDaemonAdapter {
             long total = tor.getLong(RPC_TOTALSIZE);
             // Error is a number, see https://trac.transmissionbt.com/browser/trunk/libtransmission/transmission.h#L1747
             // We only consider it a real error if it is local (blocking), which is error code 3
-            boolean hasError = tor.getInt(RPC_ERROR) == 3;
+            int errorType = tor.getInt(RPC_ERROR);
+            boolean hasError = errorType == 3;
+            // errorString is only meaningful when errorType is non-zero; normalise the "no
+            // error" case to null so downstream code can rely on that.
             String errorString = tor.getString(RPC_ERRORSTRING).trim();
-            String commentString = tor.getString(RPC_COMMENT).trim();
-            if (!commentString.equals("")) {
-                errorString = errorString.equals("") ? commentString : errorString + "\n" + commentString;
-            }
+            errorString = (errorType != 0 && !errorString.isEmpty()) ? errorString : null;
             String locationDir = tor.getString(RPC_DOWNLOADDIR);
             if (!locationDir.endsWith(settings.getOS().getPathSeperator())) {
                 locationDir += settings.getOS().getPathSeperator();

@@ -40,7 +40,7 @@ public class TorrentDetailsView extends RelativeLayout {
 
     @ViewById
     protected TextView labelText, dateaddedText, uploadedText, uploadedunitText, ratioText, upspeedText, seedersText, downloadedunitText,
-            downloadedText, totalsizeText, downspeedText, leechersText, statusText;
+            downloadedText, totalsizeText, downspeedText, leechersText, statusText, errorText;
     @ViewById
     protected TorrentStatusLayout statusLayout;
 
@@ -83,8 +83,17 @@ public class TorrentDetailsView extends RelativeLayout {
             dateaddedText.setVisibility(View.INVISIBLE);
         }
 
+        statusLayout.setHasTrackerError(torrent.getError() != null);
         statusLayout.setStatus(torrent.getStatusCode());
         statusText.setText(getResources().getString(R.string.status_status, local.getProgressStatusEta(getResources())));
+
+        if (torrent.getError() != null) {
+            errorText.setText(torrent.getError());
+            errorText.setVisibility(View.VISIBLE);
+        } else {
+            errorText.setVisibility(View.GONE);
+        }
+
         ratioText.setText(getResources().getString(R.string.status_ratio, local.getRatioString()));
         seedersText.setText(getResources().getString(R.string.status_seeders, torrent.getSeedersConnected(), torrent.getSeedersKnown()));
         leechersText.setText(getResources().getString(R.string.status_leechers, torrent.getLeechersConnected(), torrent.getLeechersKnown()));

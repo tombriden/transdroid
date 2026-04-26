@@ -48,6 +48,7 @@ public class TorrentView extends TorrentStatusLayout {
 
     public void bind(Torrent torrent) {
         LocalTorrent local = LocalTorrent.fromTorrent(torrent);
+        setHasTrackerError(torrent.getError() != null);
         setStatus(torrent.getStatusCode());
         nameText.setText(torrent.getName());
         progressText.setText(local.getProgressSizeText(getResources(), false));

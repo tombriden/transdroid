@@ -364,7 +364,7 @@ public class SynologyAdapter implements IDaemonAdapter {
                 jsonTorrent.getString("title"),
                 new Date(detail.getLong("create_time") * 1000),
                 null,
-                "",
+                null,
                 settings.getType()
                 // @formatter:on
         );
