@@ -88,6 +88,7 @@
     <string name="navigation_status_onlyup">Seeding</string>
     <string name="navigation_status_onlyactive">Active</string>
     <string name="navigation_status_onlyinactive">Inactive</string>
+    <string name="navigation_status_error">Error</string>
     <plurals name="navigation_torrentsselected">
         <item quantity="one">%1$d torrent selected</item>
         <item quantity="other">%1$d torrents selected</item>

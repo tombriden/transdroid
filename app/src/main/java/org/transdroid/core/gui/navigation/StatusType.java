@@ -23,6 +23,7 @@ import android.os.Parcelable;
 import org.transdroid.R;
 import org.transdroid.core.gui.lists.SimpleListItem;
 import org.transdroid.daemon.Torrent;
+import org.transdroid.daemon.TorrentStatus;
 
 import java.util.Arrays;
 import java.util.List;
@@ -58,6 +59,11 @@ public enum StatusType {
         public StatusTypeFilter getFilterItem(Context context) {
             return new StatusTypeFilter(StatusType.OnlyInactive, context.getString(R.string.navigation_status_onlyinactive));
         }
+    },
+    OnlyError {
+        public StatusTypeFilter getFilterItem(Context context) {
+            return new StatusTypeFilter(StatusType.OnlyError, context.getString(R.string.navigation_status_error));
+        }
     };
 
     /**
@@ -79,7 +85,7 @@ public enum StatusType {
     public static List<StatusTypeFilter> getAllStatusTypes(Context context) {
         return Arrays.asList(ShowAll.getFilterItem(context), OnlyDownloading.getFilterItem(context),
                 OnlyUploading.getFilterItem(context), OnlyActive.getFilterItem(context),
-                OnlyInactive.getFilterItem(context));
+                OnlyInactive.getFilterItem(context), OnlyError.getFilterItem(context));
     }
 
     /**
@@ -148,6 +154,8 @@ public enum StatusType {
                             || torrent.isSeeding(dormantAsInactive);
                 case OnlyInactive:
                     return !torrent.isDownloading(dormantAsInactive) && !torrent.isSeeding(dormantAsInactive);
+                case OnlyError:
+                    return torrent.getError() != null || torrent.getStatusCode() == TorrentStatus.Error;
                 default:
                     return true;
             }
