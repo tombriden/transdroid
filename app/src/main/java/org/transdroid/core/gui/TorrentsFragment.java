@@ -259,6 +259,12 @@ public class TorrentsFragment extends Fragment implements OnLabelPickedListener 
 
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        updateViewVisibility();
+    }
+
     /**
      * Updates the list adapter to show a new list of torrent objects, replacing the old torrents completely
      *
@@ -425,9 +431,9 @@ public class TorrentsFragment extends Fragment implements OnLabelPickedListener 
      * @param hasAConnection True if the user has servers configured and therefore has a connection that can be used
      */
     public void updateConnectionStatus(boolean hasAConnection, Daemon daemonType) {
-        if (!isResumed()) return;
         this.hasAConnection = hasAConnection;
         this.daemonType = daemonType;
+        if (!isResumed()) return;
         if (!hasAConnection) {
             torrentsList.setVisibility(View.GONE);
             emptyText.setVisibility(View.GONE);
@@ -447,8 +453,8 @@ public class TorrentsFragment extends Fragment implements OnLabelPickedListener 
      * @param isLoading True if the list of torrents is (re)loading, false otherwise
      */
     public void updateIsLoading(boolean isLoading) {
-        if (!isResumed()) return;
         this.isLoading = isLoading;
+        if (!isResumed()) return;
         if (isLoading) {
             clear(true, false); // Indirectly also calls updateViewVisibility()
         } else {
@@ -462,8 +468,8 @@ public class TorrentsFragment extends Fragment implements OnLabelPickedListener 
      * @param connectionErrorMessage The error message from the last failed connection attempt, or null to clear the visible error text
      */
     public void updateError(String connectionErrorMessage) {
-        if (!isResumed()) return;
         this.connectionErrorMessage = connectionErrorMessage;
+        if (!isResumed()) return;
         errorText.setText(connectionErrorMessage);
         if (connectionErrorMessage != null) {
             clear(false, false); // Indirectly also calls updateViewVisibility()

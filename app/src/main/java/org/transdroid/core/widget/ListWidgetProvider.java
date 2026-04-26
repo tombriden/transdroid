@@ -89,9 +89,14 @@ public class ListWidgetProvider extends AppWidgetProvider {
         data.setData(Uri.parse(data.toUri(Intent.URI_INTENT_SCHEME)));
         rv.setRemoteAdapter(appWidgetId, R.id.torrents_list, data);
         Intent open = new Intent(context, TorrentsActivity_.class);
+        open.setAction(INTENT_STARTSERVER);
         open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        int pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            pendingFlags |= PendingIntent.FLAG_MUTABLE;
+        }
         rv.setPendingIntentTemplate(R.id.torrents_list, PendingIntent.getActivity(context, appWidgetId, open,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+                pendingFlags));
         rv.setEmptyView(R.id.torrents_list, R.id.error_text);
         rv.setTextViewText(R.id.error_text, context.getString(R.string.widget_loading));
 

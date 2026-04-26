@@ -368,7 +368,7 @@ public class TorrentsActivity extends AppCompatActivity implements TorrentTasksE
         }
         Torrent openTorrent = null;
         if (getIntent().getAction() != null && getIntent().getAction().equals(ListWidgetProvider.INTENT_STARTSERVER) &&
-                getIntent().getExtras() == null && getIntent().hasExtra(ListWidgetProvider.EXTRA_SERVER)) {
+                getIntent().getExtras() != null && getIntent().hasExtra(ListWidgetProvider.EXTRA_SERVER)) {
             // A server settings order ID was provided in this org.transdroid.START_SERVER action intent
             int serverId = getIntent().getExtras().getInt(ListWidgetProvider.EXTRA_SERVER);
             if (serverId < 0 || serverId > applicationSettings.getMaxOfAllServers()) {
