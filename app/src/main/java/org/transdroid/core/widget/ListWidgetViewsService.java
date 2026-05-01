@@ -112,9 +112,6 @@ class WidgetViewsFactory implements RemoteViewsService.RemoteViewsFactory {
         if (!(result instanceof RetrieveTaskSuccessResult)) {
             // TODO: Show error text somehow in the remote view, perhaps via the EmptyView's text?
             log.e(context, "The torrents could not be retrieved at this time; probably a connection issue");
-            if (torrents != null) {
-                torrents.clear();
-            }
             return;
         }
 
