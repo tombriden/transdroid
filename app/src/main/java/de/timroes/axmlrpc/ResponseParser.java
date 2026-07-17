@@ -84,7 +84,10 @@ public class ResponseParser {
 				if (!map.containsKey(FAULT_STRING) || !map.containsKey(FAULT_CODE)) {
 					throw new XMLRPCException("Bad XMLRPC Fault response received - <faultCode> and/or <faultString> missing!");
 				}
-				throw new XMLRPCServerException((String) map.get(FAULT_STRING), (Integer) map.get(FAULT_CODE));
+				// faultCode may arrive as <i8> (Long) when the client uses FLAGS_8BYTE_INT,
+				// which rTorrent does - cast via Number so both Integer and Long work.
+				Number faultCode = (Number) map.get(FAULT_CODE);
+				throw new XMLRPCServerException((String) map.get(FAULT_STRING), faultCode.intValue());
 			} else {
 				throw new XMLRPCException("Bad tag <" + tag + "> in XMLRPC response - neither <params> nor <fault>");
 			}
