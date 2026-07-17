@@ -344,7 +344,7 @@ public class RTorrentAdapter implements IDaemonAdapter {
             log.d(LOG_NAME, "Using " + buildWebUIUrl() + ": " + e.toString());
             throw new DaemonException(ExceptionType.ConnectionError, "Error making call to " + serverMethod);
         } catch (XMLRPCException e) {
-            log.d(LOG_NAME, e.toString());
+            log.d(LOG_NAME, e.toString() + (e.getCause() != null ? "; caused by: " + e.getCause().toString() : ""));
             if (e.getCause() instanceof UnauthorizdException) {
                 throw new DaemonException(ExceptionType.AuthenticationFailure, e.toString());
             }
