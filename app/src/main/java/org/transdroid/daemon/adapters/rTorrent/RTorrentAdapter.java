@@ -21,6 +21,10 @@ import android.text.TextUtils;
 import de.timroes.axmlrpc.XMLRPCClient;
 import de.timroes.axmlrpc.XMLRPCClient.UnauthorizdException;
 import de.timroes.axmlrpc.XMLRPCException;
+import org.apache.http.HttpResponse;
+import org.apache.http.client.methods.HttpPost;
+import org.apache.http.entity.StringEntity;
+import org.apache.http.impl.client.DefaultHttpClient;
 import org.transdroid.core.gui.log.Log;
 import org.transdroid.daemon.Daemon;
 import org.transdroid.daemon.DaemonException;
@@ -57,6 +61,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UnsupportedEncodingException;
 import java.net.MalformedURLException;
 import java.net.URI;
@@ -217,12 +222,18 @@ public class RTorrentAdapter implements IDaemonAdapter {
                     // Remove a torrent
                     RemoveTask removeTask = (RemoveTask) task;
                     if (removeTask.includingData()) {
-                        makeRtorrentCall(log, "d.custom5.set",
-                                new String[]{task.getTargetTorrent().getUniqueID(), "1"});
-                        makeRtorrentCall(log, "d.delete_tied",
-                                new String[]{task.getTargetTorrent().getUniqueID()});
+                        // Deleting the downloaded data means unlinking files on the server's
+                        // filesystem. rTorrent only exposes that through its shell-out commands
+                        // (execute.*), which are a remote code execution primitive and are
+                        // (rightly) refused by ruTorrent's XML-RPC proxy. Delegate instead to
+                        // ruTorrent's erasedata plugin, which records the torrent's exact file
+                        // list, hands it to a rate-limited garbage collector and then issues
+                        // d.delete_tied and d.erase itself - the same path ruTorrent's own web
+                        // UI uses.
+                        removeWithData(log, task.getTargetTorrent().getUniqueID());
+                    } else {
+                        makeRtorrentCall(log, "d.erase", new String[]{task.getTargetTorrent().getUniqueID()});
                     }
-                    makeRtorrentCall(log, "d.erase", new String[]{task.getTargetTorrent().getUniqueID()});
                     return new DaemonTaskSuccessResult(task);
 
                 case Pause:
@@ -382,6 +393,82 @@ public class RTorrentAdapter implements IDaemonAdapter {
         String folder = settings.getFolder() == null ? "" : settings.getFolder().trim();
         return (settings.getSsl() ? "https://" : "http://") + address + ":" + settings.getPort() +
                 (TextUtils.isEmpty(folder) ? DEFAULT_RPC_URL : folder);
+    }
+
+    /**
+     * Remove a torrent and delete its downloaded data through ruTorrent's erasedata plugin.
+     *
+     * <p>rTorrent has no XML-RPC method that unlinks data from disk; the only native option
+     * is a shell-out via {@code execute.*}, which is a remote code execution primitive and is
+     * refused by ruTorrent's XML-RPC proxy. ruTorrent's erasedata plugin performs the deletion
+     * safely server-side - it records the torrent's exact file list, hands it to a rate-limited
+     * garbage collector and issues {@code d.delete_tied} and {@code d.erase} - so this simply
+     * posts to that plugin's endpoint, exactly as ruTorrent's web UI does.
+     *
+     * @param hash the info hash of the torrent to erase
+     */
+    private void removeWithData(Log log, String hash) throws DaemonException, IOException {
+        String url = buildRuTorrentPluginUrl("erasedata");
+        log.d(LOG_NAME, "Removing torrent and data via ruTorrent erasedata plugin: " + url);
+
+        DefaultHttpClient client = HttpHelper.createStandardHttpClient(settings, true);
+        HttpPost post = new HttpPost(url);
+        // v=1: delete the download's own files. v=2 (delete the whole base path) is only
+        // honoured when the server operator has explicitly enabled force deletion.
+        StringEntity body = new StringEntity("mode=removewithdata&hash=" + hash + "&v=1");
+        body.setContentType("application/x-www-form-urlencoded");
+        post.setEntity(body);
+
+        HttpResponse response = client.execute(post);
+        int status = response.getStatusLine().getStatusCode();
+        String result = "";
+        if (response.getEntity() != null) {
+            InputStream instream = response.getEntity().getContent();
+            String body2 = HttpHelper.convertStreamToString(instream);
+            result = body2 == null ? "" : body2.trim();
+        }
+        if (status < 200 || status >= 300) {
+            throw new DaemonException(ExceptionType.ConnectionError,
+                    "ruTorrent erasedata plugin returned HTTP " + status
+                            + (result.isEmpty() ? "" : ": " + result));
+        }
+        // The plugin answers with the raw JSON literal 'false' when it could not determine
+        // the torrent's files (and therefore erased nothing), leaving the torrent in place.
+        if (result.equals("false")) {
+            throw new DaemonException(ExceptionType.UnexpectedResponse,
+                    "ruTorrent erasedata plugin could not determine the torrent's files; "
+                            + "nothing was erased");
+        }
+        log.d(LOG_NAME, "erasedata plugin response: " + result);
+    }
+
+    /**
+     * Resolve the URL of a ruTorrent plugin's {@code action.php} endpoint from the configured
+     * rTorrent RPC location.
+     *
+     * <p>The connection normally points at a ruTorrent mount - either
+     * {@code .../plugins/httprpc/action.php} or {@code .../rpc2.php} (or {@code .../RPC2}).
+     * ruTorrent's plugin endpoints sit alongside it, under {@code .../plugins/}.
+     *
+     * @throws DaemonException if the RPC location does not look like a ruTorrent mount
+     */
+    private String buildRuTorrentPluginUrl(String plugin) throws DaemonException {
+        String rpcUrl = buildWebUIUrl();
+        int pluginsAt = rpcUrl.indexOf("/plugins/");
+        if (pluginsAt >= 0) {
+            return rpcUrl.substring(0, pluginsAt) + "/plugins/" + plugin + "/action.php";
+        }
+        int lastSlash = rpcUrl.lastIndexOf('/');
+        if (lastSlash >= 0) {
+            String tail = rpcUrl.substring(lastSlash + 1);
+            if (tail.isEmpty() || tail.equalsIgnoreCase("rpc2.php") || tail.equalsIgnoreCase("RPC2")) {
+                return rpcUrl.substring(0, lastSlash + 1) + "plugins/" + plugin + "/action.php";
+            }
+        }
+        throw new DaemonException(ExceptionType.MethodUnsupported,
+                "Removing data with rTorrent requires the server connection to point at ruTorrent "
+                        + "(its httprpc or rpc2.php endpoint); cannot locate the " + plugin
+                        + " plugin from " + rpcUrl);
     }
 
     private List<Torrent> onTorrentsRetrieved(Object response) throws DaemonException {
